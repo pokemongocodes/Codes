@@ -88,6 +88,7 @@ export default function App() {
   const [activeRevealItem, setActiveRevealItem] = useState<PromoCodeItem | null>(null);
   const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
   const [ballIndex, setBallIndex] = useState(0);
+  const [prevBallIndex, setPrevBallIndex] = useState(0);
   const [showUnlockedView, setShowUnlockedView] = useState(false);
   const [isOwnerPreview, setIsOwnerPreview] = useState(false);
 
@@ -178,13 +179,18 @@ export default function App() {
       return;
     }
 
+    let current = 0;
     const timer = window.setInterval(() => {
-      setBallIndex((prev) => (prev + 1) % POKEBALLS.length);
+      const next = (current + 1) % POKEBALLS.length;
+      setPrevBallIndex(current);
+      setBallIndex(next);
+      current = next;
     }, 2000);
 
     return () => window.clearInterval(timer);
   }, []);
 
+  const prevBall = POKEBALLS[prevBallIndex];
   const activeBall = POKEBALLS[ballIndex];
 
   const featuredCode = useMemo(
@@ -402,20 +408,37 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Cycling 28-Ball Circular Emblem */}
-                <div className="order-1 flex flex-col items-center justify-center">
+                {/* Cycling 28-Ball Full-Circle Emblem (seamless crossfade) */}
+                <div className="order-1 flex items-center justify-center">
                   <button
                     type="button"
                     onClick={() => setActiveRevealItem(featuredCode)}
                     aria-label={`Claim the code for ${featuredCode.title}`}
-                    className="flex flex-col items-center justify-center w-48 h-48 sm:w-52 sm:h-52 rounded-full bg-white border-2 border-[#111111] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+                    className="relative w-44 h-44 sm:w-52 sm:h-52 rounded-full overflow-hidden p-0 bg-white cursor-pointer transition-transform duration-300 hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111111]"
                   >
-                    <div key={activeBall.id} className="animate-pokeball-swap">
-                      <PokeballGraphic size={112} ballId={activeBall.id} />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 flex items-center justify-center"
+                    >
+                      <PokeballGraphic
+                        size={208}
+                        ballId={prevBall.id}
+                        className="w-[109.1%] h-[109.1%] max-w-none shrink-0"
+                      />
                     </div>
-                    <span className="mt-2 px-2.5 py-0.5 rounded-full bg-[#F4F4F5] border border-[#111111] text-[10px] font-mono uppercase tracking-wider text-[#111111] tabular-nums">
-                      {String(ballIndex + 1).padStart(2, '0')}/{POKEBALLS.length} · {activeBall.name}
-                    </span>
+                    <div
+                      key={activeBall.id}
+                      aria-hidden="true"
+                      className={`absolute inset-0 flex items-center justify-center ${
+                        prevBallIndex !== ballIndex ? 'animate-pokeball-crossfade-in' : ''
+                      }`}
+                    >
+                      <PokeballGraphic
+                        size={208}
+                        ballId={activeBall.id}
+                        className="w-[109.1%] h-[109.1%] max-w-none shrink-0"
+                      />
+                    </div>
                   </button>
                 </div>
               </div>
