@@ -1,3 +1,9 @@
+import hoOhMascot from '../assets/images/ho_oh_mascot_1798495196293.jpg';
+import pikachuMascot from '../assets/images/pikachu_mascot_1798495195797.jpg';
+import togepiMascot from '../assets/images/togepi_mascot_1798495197092.jpg';
+import mewtwoMascot from '../assets/images/mewtwo_mascot_1798495195192.jpg';
+import dragoniteMascot from '../assets/images/dragonite_mascot_1798495198765.jpg';
+
 export type CodeCategory = 'Items' | 'Research' | 'Avatar' | 'Energy';
 
 export interface PromoCodeItem {
@@ -147,7 +153,7 @@ export const COMPANION_POKEMON: CompanionPokemon[] = [
   {
     id: 'ho-oh',
     name: 'Ho-Oh',
-    imageUrl: '/src/assets/images/ho_oh_mascot_1798495196293.jpg',
+    imageUrl: hoOhMascot,
     side: 'left',
     animationClass: 'animate-mascot-soar',
     topOffsetClass: 'top-28',
@@ -158,7 +164,7 @@ export const COMPANION_POKEMON: CompanionPokemon[] = [
   {
     id: 'pikachu',
     name: 'Pikachu',
-    imageUrl: '/src/assets/images/pikachu_mascot_1798495195797.jpg',
+    imageUrl: pikachuMascot,
     side: 'left',
     animationClass: 'animate-mascot-hop',
     topOffsetClass: 'top-[48%]',
@@ -169,7 +175,7 @@ export const COMPANION_POKEMON: CompanionPokemon[] = [
   {
     id: 'togepi',
     name: 'Togepi',
-    imageUrl: '/src/assets/images/togepi_mascot_1798495197092.jpg',
+    imageUrl: togepiMascot,
     side: 'left',
     animationClass: 'animate-mascot-wobble',
     topOffsetClass: 'bottom-20',
@@ -180,7 +186,7 @@ export const COMPANION_POKEMON: CompanionPokemon[] = [
   {
     id: 'mewtwo',
     name: 'Mewtwo',
-    imageUrl: '/src/assets/images/mewtwo_mascot_1798495195192.jpg',
+    imageUrl: mewtwoMascot,
     side: 'right',
     animationClass: 'animate-mascot-levitate',
     topOffsetClass: 'top-32',
@@ -191,7 +197,7 @@ export const COMPANION_POKEMON: CompanionPokemon[] = [
   {
     id: 'dragonite',
     name: 'Dragonite',
-    imageUrl: '/src/assets/images/dragonite_mascot_1798495198765.jpg',
+    imageUrl: dragoniteMascot,
     side: 'right',
     animationClass: 'animate-mascot-glide',
     topOffsetClass: 'top-[58%]',
