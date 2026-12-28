@@ -1,6 +1,12 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useCallback, useRef, type CSSProperties } from 'react';
 import { Check, Copy, ExternalLink, Link2, X } from 'lucide-react';
-import { OFFICIAL_REDEEM_URL, type PromoCodeItem } from '../data/codes';
+import {
+  CLAIM_STORAGE_KEYS,
+  CONTENT_LOCKER_URL,
+  buildOfficialRedeemUrl,
+  type PromoCodeItem,
+} from '../data/codes';
+import { getPokeballById } from '../data/pokeballs';
 import { buildRevealShareUrl } from '../utils/codes';
 import { PokeballGraphic } from './PokeballGraphic';
 
@@ -13,10 +19,34 @@ interface CodeRevealModalProps {
   onToggleRedeemed: (id: string) => void;
 }
 
-type RevealPhase = 'loading' | 'burst' | 'revealed';
+type RevealPhase = 'zooming' | 'explode' | 'redirect' | 'revealed';
 
-const LOAD_DURATION_MS = 1550;
-const BURST_DURATION_MS = 320;
+const ZOOM_DURATION_MS = 1580;
+const EXPLODE_DURATION_MS = 560;
+
+const SHARD_VECTORS: Array<{ tx: string; ty: string; size: string }> = [
+  { tx: '-190px', ty: '-170px', size: 'w-6 h-6' },
+  { tx: '190px', ty: '-165px', size: 'w-7 h-7' },
+  { tx: '-230px', ty: '10px', size: 'w-5 h-5' },
+  { tx: '230px', ty: '-10px', size: 'w-6 h-6' },
+  { tx: '-170px', ty: '185px', size: 'w-7 h-7' },
+  { tx: '180px', ty: '175px', size: 'w-5 h-5' },
+  { tx: '0px', ty: '-220px', size: 'w-6 h-6' },
+  { tx: '0px', ty: '220px', size: 'w-6 h-6' },
+];
+
+function recordClaimStart() {
+  try {
+    window.localStorage.setItem(CLAIM_STORAGE_KEYS.startedAt, String(Date.now()));
+  } catch {
+    // Ignore private mode / quota errors
+  }
+}
+
+function hasConfiguredLockerUrl(): boolean {
+  const url = CONTENT_LOCKER_URL.trim();
+  return /^https?:\/\//i.test(url);
+}
 
 async function copyTextSafe(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -51,25 +81,41 @@ export function CodeRevealModal({
   onRevealed,
   onToggleRedeemed,
 }: CodeRevealModalProps) {
-  const [phase, setPhase] = useState<RevealPhase>('loading');
+  const [phase, setPhase] = useState<RevealPhase>('zooming');
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const ball = getPokeballById(ballId);
+  const lockerActive = hasConfiguredLockerUrl();
 
   const clearTimers = useCallback(() => {
     timersRef.current.forEach((id) => window.clearTimeout(id));
     timersRef.current = [];
   }, []);
 
-  const revealImmediately = useCallback(() => {
-    clearTimers();
-    setPhase('revealed');
-    if (item) {
-      onRevealed(item.id);
+  const finishSequence = useCallback(
+    (targetItem: PromoCodeItem) => {
+      onRevealed(targetItem.id);
+      if (hasConfiguredLockerUrl()) {
+        recordClaimStart();
+        setPhase('redirect');
+        window.location.href = CONTENT_LOCKER_URL.trim();
+        return;
+      }
+      setPhase('revealed');
+    },
+    [onRevealed]
+  );
+
+  const skipAnimation = useCallback(() => {
+    if (!item) {
+      return;
     }
-  }, [clearTimers, item, onRevealed]);
+    clearTimers();
+    finishSequence(item);
+  }, [clearTimers, finishSequence, item]);
 
   useEffect(() => {
     if (!item) {
@@ -77,6 +123,7 @@ export function CodeRevealModal({
       return;
     }
 
+    recordClaimStart();
     setCopiedCode(false);
     setCopiedLink(false);
     setCopyFailed(false);
@@ -86,25 +133,23 @@ export function CodeRevealModal({
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     if (prefersReduced) {
-      setPhase('revealed');
-      onRevealed(item.id);
+      finishSequence(item);
       return;
     }
 
-    setPhase('loading');
-    const burstTimer = window.setTimeout(() => {
-      setPhase('burst');
-    }, LOAD_DURATION_MS);
+    setPhase('zooming');
+    const explodeTimer = window.setTimeout(() => {
+      setPhase('explode');
+    }, ZOOM_DURATION_MS);
 
     const doneTimer = window.setTimeout(() => {
-      setPhase('revealed');
-      onRevealed(item.id);
-    }, LOAD_DURATION_MS + BURST_DURATION_MS);
+      finishSequence(item);
+    }, ZOOM_DURATION_MS + EXPLODE_DURATION_MS);
 
-    timersRef.current = [burstTimer, doneTimer];
+    timersRef.current = [explodeTimer, doneTimer];
 
     return clearTimers;
-  }, [item, clearTimers, onRevealed]);
+  }, [item, clearTimers, finishSequence]);
 
   useEffect(() => {
     if (!item) {
@@ -159,157 +204,234 @@ export function CodeRevealModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="reveal-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111111]/80"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111111]/85 overflow-hidden"
       onClick={(e) => {
-        if (e.target === e.currentTarget) {
+        if (e.target === e.currentTarget && (phase === 'revealed' || phase === 'redirect')) {
           onClose();
         }
       }}
     >
-      <div className="relative w-full max-w-md bg-white border border-[#111111] p-6 sm:p-8 text-center">
-        <button
-          ref={closeBtnRef}
-          type="button"
-          onClick={onClose}
-          aria-label="Close code reveal dialog"
-          className="absolute top-3 right-3 z-10 w-10 h-10 flex items-center justify-center border border-[#111111] bg-white hover:bg-[#F4F4F5] text-[#111111] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
+      {/* Full-viewport flat explosion flash */}
+      {phase === 'explode' && (
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 z-40 pointer-events-none animate-explode-flash"
+          style={{ backgroundColor: '#FFFFFF' }}
+        />
+      )}
+
+      {phase === 'zooming' || phase === 'explode' ? (
+        <div
+          data-testid="pokeball-loader"
+          className="relative z-50 flex flex-col items-center justify-center w-full h-full"
         >
-          <X className="w-5 h-5" aria-hidden="true" />
-        </button>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close animation"
+            className="absolute top-5 right-5 w-11 h-11 rounded-full flex items-center justify-center border-2 border-[#111111] bg-white hover:bg-[#F4F4F5] text-[#111111] cursor-pointer"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
 
-        {phase !== 'revealed' ? (
-          <div className="py-8 flex flex-col items-center justify-center" data-testid="pokeball-loader">
-            <div className="relative flex items-center justify-center h-36 w-36 mb-5">
-              {phase === 'burst' && (
-                <div className="absolute inset-4 rounded-full border-2 border-[#111111] animate-burst-ring" />
-              )}
-              <div
-                className={
-                  phase === 'loading'
-                    ? 'animate-pokeball-shake'
-                    : 'transition-opacity duration-200 opacity-0'
-                }
-              >
-                <PokeballGraphic size={112} ballId={ballId} isCharging={phase === 'loading'} />
+          <div className="relative flex items-center justify-center w-64 h-64">
+            {phase === 'explode' && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full border-8 animate-explode-ring-big"
+                  style={{ borderColor: ball.topColor }}
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-6 rounded-full border-8 animate-explode-ring-big"
+                  style={{ borderColor: ball.accentColor }}
+                />
+                {SHARD_VECTORS.map((shard, index) => (
+                  <span
+                    key={index}
+                    aria-hidden="true"
+                    className={`absolute rounded-full border-2 border-[#111111] animate-explode-shard ${shard.size}`}
+                    style={
+                      {
+                        backgroundColor: index % 2 === 0 ? ball.topColor : ball.accentColor,
+                        '--tx': shard.tx,
+                        '--ty': shard.ty,
+                      } as CSSProperties
+                    }
+                  />
+                ))}
+              </>
+            )}
+
+            {phase === 'zooming' && (
+              <div className="animate-pokeball-zoom-explode">
+                <PokeballGraphic size={156} ballId={ballId} isCharging />
               </div>
-            </div>
+            )}
+          </div>
 
-            <h2
-              id="reveal-modal-title"
-              className="text-xl font-bold text-[#111111] tracking-tight"
+          <h2
+            id="reveal-modal-title"
+            className="mt-10 font-display text-2xl sm:text-3xl font-bold text-white tracking-wide"
+          >
+            {phase === 'explode' ? 'BOOM!' : 'Claiming your code...'}
+          </h2>
+
+          <button
+            type="button"
+            onClick={skipAnimation}
+            className="mt-6 px-5 py-2 rounded-full border-2 border-white bg-[#111111] text-xs font-semibold uppercase tracking-wider text-white hover:bg-white hover:text-[#111111] cursor-pointer whitespace-nowrap"
+          >
+            Skip animation
+          </button>
+        </div>
+      ) : phase === 'redirect' ? (
+        <div className="relative z-50 w-full max-w-md bg-white rounded-3xl border-2 border-[#111111] p-7 sm:p-8 text-center animate-reveal-pop">
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close dialog"
+            className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center border-2 border-[#111111] bg-white hover:bg-[#F4F4F5] text-[#111111] cursor-pointer"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+
+          <div className="flex justify-center mb-4">
+            <PokeballGraphic size={68} ballId={ballId} />
+          </div>
+          <h2
+            id="reveal-modal-title"
+            className="text-2xl font-bold text-[#111111] tracking-tight"
+          >
+            Opening Verification...
+          </h2>
+          <p className="mt-2 text-sm text-[#3F3F46]">
+            Complete the quick step to unlock all active promo codes.
+          </p>
+
+          {lockerActive && (
+            <a
+              href={CONTENT_LOCKER_URL.trim()}
+              className="mt-6 w-full min-h-12 px-6 py-3 rounded-full bg-[#111111] hover:bg-[#27272A] text-white border-2 border-[#111111] font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap"
             >
-              {phase === 'burst' ? 'Ready.' : 'Loading code...'}
-            </h2>
-            <p className="mt-2 text-sm text-[#52525B] max-w-xs">
-              Preparing <span className="font-semibold text-[#111111]">{item.title}</span>.
+              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Continue to Unlock
+            </a>
+          )}
+        </div>
+      ) : (
+        <div
+          className="relative z-50 w-full max-w-md bg-white rounded-3xl border-2 border-[#111111] p-6 sm:p-8 text-center animate-reveal-pop"
+          data-testid="revealed-code-panel"
+        >
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={onClose}
+            aria-label="Close code reveal dialog"
+            className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center border-2 border-[#111111] bg-white hover:bg-[#F4F4F5] text-[#111111] cursor-pointer"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+
+          <div className="flex justify-center mb-4">
+            <PokeballGraphic size={64} ballId={ballId} />
+          </div>
+
+          <p className="text-xs font-mono uppercase tracking-wide text-[#52525B]">
+            {item.category} <span aria-hidden="true">/</span> {item.availability}
+          </p>
+          <h2
+            id="reveal-modal-title"
+            className="mt-1.5 text-2xl font-bold text-[#111111] tracking-tight"
+          >
+            {item.title}
+          </h2>
+          <p className="mt-2 text-sm text-[#3F3F46]">{item.rewardSummary}</p>
+
+          <div className="mt-6 rounded-2xl bg-[#F4F4F5] border-2 border-[#111111] px-4 py-5">
+            <span className="block text-xs font-mono uppercase tracking-wide text-[#52525B] mb-1.5">
+              Promo Code
+            </span>
+            <code
+              data-testid="revealed-code-text"
+              className="block font-mono text-xl sm:text-2xl font-bold tracking-wider text-[#111111] select-all break-all"
+            >
+              {item.code}
+            </code>
+          </div>
+
+          {copyFailed && (
+            <p className="mt-2 text-xs text-[#DC2626]">
+              Automatic copy unavailable. Select the code above to copy manually.
             </p>
+          )}
+
+          <div className="mt-5 flex flex-col gap-2.5">
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="w-full min-h-12 px-5 py-2.5 rounded-full bg-[#111111] hover:bg-[#27272A] text-white border-2 border-[#111111] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+            >
+              {copiedCode ? (
+                <>
+                  <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Code Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  Copy Code
+                </>
+              )}
+            </button>
+
+            <a
+              href={buildOfficialRedeemUrl(item.code)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full min-h-12 px-5 py-2.5 rounded-full bg-white hover:bg-[#F4F4F5] text-[#111111] border-2 border-[#111111] font-semibold text-sm flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Redeem on Official Web Store
+            </a>
+          </div>
+
+          <div className="mt-5 pt-4 border-t-2 border-[#111111]/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <button
+              type="button"
+              onClick={() => onToggleRedeemed(item.id)}
+              className="inline-flex items-center gap-2 font-semibold text-[#111111] cursor-pointer min-h-9"
+            >
+              <span
+                aria-hidden="true"
+                className={`w-5 h-5 rounded-full border-2 border-[#111111] flex items-center justify-center ${
+                  isRedeemed ? 'bg-[#111111] text-white' : 'bg-white'
+                }`}
+              >
+                {isRedeemed && <Check className="w-3 h-3" />}
+              </span>
+              {isRedeemed ? 'Marked as redeemed' : 'Mark as redeemed'}
+            </button>
 
             <button
               type="button"
-              onClick={revealImmediately}
-              className="mt-6 px-4 py-2 border border-[#111111]/30 text-xs font-mono uppercase tracking-wide text-[#111111] hover:border-[#111111] cursor-pointer whitespace-nowrap"
+              onClick={handleCopyLink}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#111111] underline underline-offset-2 cursor-pointer min-h-9"
             >
-              Skip animation
+              <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {copiedLink ? 'Link copied' : 'Copy reveal link'}
             </button>
           </div>
-        ) : (
-          <div className="animate-reveal-pop pt-2" data-testid="revealed-code-panel">
-            <div className="flex justify-center mb-4">
-              <PokeballGraphic size={56} ballId={ballId} />
-            </div>
 
-            <p className="text-xs font-mono uppercase tracking-wide text-[#52525B]">
-              {item.category} <span aria-hidden="true">/</span> {item.availability}
-            </p>
-            <h2
-              id="reveal-modal-title"
-              className="mt-1.5 text-2xl font-bold text-[#111111] tracking-tight"
-            >
-              {item.title}
-            </h2>
-            <p className="mt-2 text-sm text-[#3F3F46]">{item.rewardSummary}</p>
-
-            <div className="mt-6 bg-[#F4F4F5] border border-[#111111] px-4 py-5">
-              <span className="block text-xs font-mono uppercase tracking-wide text-[#52525B] mb-1.5">
-                Promo Code
-              </span>
-              <code
-                data-testid="revealed-code-text"
-                className="block font-mono text-xl sm:text-2xl font-bold tracking-wider text-[#111111] select-all break-all"
-              >
-                {item.code}
-              </code>
-            </div>
-
-            {copyFailed && (
-              <p className="mt-2 text-xs text-[#DC2626]">
-                Automatic copy unavailable. Select the code above to copy manually.
-              </p>
-            )}
-
-            <div className="mt-5 flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="w-full min-h-11 px-5 py-2.5 bg-[#111111] hover:bg-[#27272A] text-white border border-[#111111] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
-              >
-                {copiedCode ? (
-                  <>
-                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    Code Copied
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
-                    Copy Code
-                  </>
-                )}
-              </button>
-
-              <a
-                href={OFFICIAL_REDEEM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full min-h-11 px-5 py-2.5 bg-white hover:bg-[#F4F4F5] text-[#111111] border border-[#111111] font-semibold text-sm flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
-              >
-                <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
-                Redeem on Official Web Store
-              </a>
-            </div>
-
-            <div className="mt-5 pt-4 border-t border-[#111111]/15 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <button
-                type="button"
-                onClick={() => onToggleRedeemed(item.id)}
-                className="inline-flex items-center gap-2 font-medium text-[#111111] cursor-pointer min-h-9"
-              >
-                <span
-                  aria-hidden="true"
-                  className={`w-4 h-4 border border-[#111111] flex items-center justify-center ${
-                    isRedeemed ? 'bg-[#111111] text-white' : 'bg-white'
-                  }`}
-                >
-                  {isRedeemed && <Check className="w-3 h-3" />}
-                </span>
-                {isRedeemed ? 'Marked as redeemed' : 'Mark as redeemed'}
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                className="inline-flex items-center gap-1.5 font-medium text-[#111111] underline underline-offset-2 cursor-pointer min-h-9"
-              >
-                <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {copiedLink ? 'Link copied' : 'Copy reveal link'}
-              </button>
-            </div>
-
-            {item.notes && (
-              <p className="mt-3 text-xs text-[#52525B] leading-relaxed">{item.notes}</p>
-            )}
-          </div>
-        )}
-      </div>
+          {item.notes && (
+            <p className="mt-3 text-xs text-[#52525B] leading-relaxed">{item.notes}</p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
