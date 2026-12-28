@@ -6,25 +6,25 @@ export function FaqAccordion() {
   const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0]?.id ?? null);
 
   return (
-    <div className="divide-y divide-[#DCE7F2] border-y border-[#DCE7F2]">
+    <div className="divide-y divide-[#111111]/20 border-y border-[#111111]">
       {FAQ_ITEMS.map((faq) => {
         const isOpen = openId === faq.id;
         return (
-          <div key={faq.id} className="bg-transparent">
+          <div key={faq.id}>
             <button
               type="button"
               id={`faq-trigger-${faq.id}`}
               aria-expanded={isOpen}
               aria-controls={`faq-panel-${faq.id}`}
               onClick={() => setOpenId(isOpen ? null : faq.id)}
-              className="w-full py-5 text-left flex items-center justify-between gap-4 cursor-pointer group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] rounded-lg"
+              className="w-full py-4 sm:py-5 text-left flex items-center justify-between gap-4 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
             >
-              <span className="text-base sm:text-lg font-semibold text-[#102438] group-hover:text-[#0284C7] transition-colors">
+              <span className="text-base sm:text-lg font-semibold text-[#111111]">
                 {faq.question}
               </span>
               <ChevronDown
-                className={`w-5 h-5 text-[#5E768E] shrink-0 transition-transform duration-200 ${
-                  isOpen ? 'rotate-180 text-[#0284C7]' : ''
+                className={`w-5 h-5 text-[#111111] shrink-0 transition-transform duration-200 ${
+                  isOpen ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
               />
@@ -34,7 +34,7 @@ export function FaqAccordion() {
               role="region"
               aria-labelledby={`faq-trigger-${faq.id}`}
               hidden={!isOpen}
-              className="pb-5 pr-6 text-sm sm:text-base text-[#4D647A] leading-relaxed max-w-3xl"
+              className="pb-5 pr-6 text-sm sm:text-base text-[#3F3F46] leading-relaxed max-w-3xl"
             >
               {faq.answer}
             </div>

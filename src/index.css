@@ -10,8 +10,8 @@
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: #f4f8fc;
-    color: #102438;
+    background-color: #ffffff;
+    color: #111111;
   }
 
   h1, h2, h3, h4 {
@@ -23,31 +23,24 @@
   }
 }
 
-/* Soft daylight Pokémon GO map-inspired ambient sky background */
-.pogo-sky-canvas {
-  background-color: #f4f8fc;
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(14, 165, 233, 0.14), transparent 70%),
-    radial-gradient(ellipse 50% 40% at 95% 22%, rgba(250, 204, 21, 0.1), transparent 70%),
-    radial-gradient(ellipse 45% 40% at 5% 65%, rgba(56, 189, 248, 0.08), transparent 70%);
+/* Flat two-tone split Poké Ball background transition */
+.split-ball-half {
+  transition: background-color 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Subtle PokéStop concentric ring texture */
-.pokestop-grid {
-  background-image: radial-gradient(rgba(2, 132, 199, 0.11) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* Compositor-only animations */
-@keyframes pokeball-float {
-  0%, 100% {
-    transform: translateY(0px) rotate(-2deg);
+/* Smooth transition when cycling through the 28 Poké Balls */
+@keyframes pokeball-swap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.92) rotate(-14deg);
   }
-  50% {
-    transform: translateY(-10px) rotate(2deg);
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
   }
 }
 
+/* Compositor-only modal reveal animations */
 @keyframes pokeball-catch-shake {
   0% {
     transform: translate3d(0, -14px, 0) scale(0.92) rotate(0deg);
@@ -89,30 +82,30 @@
 
 @keyframes pokeball-button-blink {
   0%, 100% {
-    opacity: 0.35;
+    opacity: 0.4;
     transform: scale(1);
   }
   50% {
     opacity: 1;
-    transform: scale(1.15);
+    transform: scale(1.12);
   }
 }
 
 @keyframes burst-ring {
   0% {
     opacity: 0.9;
-    transform: scale(0.45);
+    transform: scale(0.5);
   }
   100% {
     opacity: 0;
-    transform: scale(2.1);
+    transform: scale(1.95);
   }
 }
 
 @keyframes reveal-pop {
   0% {
     opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.94);
+    transform: translate3d(0, 12px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
@@ -120,12 +113,13 @@
   }
 }
 
+/* Smooth side-margin companion animations */
 @keyframes mascot-soar {
   0%, 100% {
     transform: translate3d(0, 0, 0) rotate(-2deg);
   }
   50% {
-    transform: translate3d(6px, -16px, 0) rotate(3deg);
+    transform: translate3d(5px, -12px, 0) rotate(2deg);
   }
 }
 
@@ -134,7 +128,7 @@
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -14px, 0);
+    transform: translate3d(0, -10px, 0);
   }
 }
 
@@ -142,17 +136,14 @@
   0%, 100% {
     transform: translate3d(0, 0, 0) rotate(-1deg);
   }
-  20% {
-    transform: translate3d(0, -12px, 0) rotate(3deg);
+  25% {
+    transform: translate3d(0, -10px, 0) rotate(2deg);
   }
-  40% {
-    transform: translate3d(0, 0, 0) rotate(-2deg);
-  }
-  55% {
-    transform: translate3d(0, -6px, 0) rotate(1deg);
+  50% {
+    transform: translate3d(0, 0, 0) rotate(-1deg);
   }
   70% {
-    transform: translate3d(0, 0, 0) rotate(0deg);
+    transform: translate3d(0, -5px, 0) rotate(1deg);
   }
 }
 
@@ -161,32 +152,21 @@
     transform: translate3d(0, 0, 0) rotate(1deg);
   }
   50% {
-    transform: translate3d(-8px, -13px, 0) rotate(-3deg);
+    transform: translate3d(-6px, -10px, 0) rotate(-2deg);
   }
 }
 
 @keyframes mascot-wobble {
   0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(-5deg);
+    transform: translate3d(0, 0, 0) rotate(-4deg);
   }
   50% {
-    transform: translate3d(0, -7px, 0) rotate(5deg);
+    transform: translate3d(0, -6px, 0) rotate(4deg);
   }
 }
 
-@keyframes companion-shadow {
-  0%, 100% {
-    transform: scaleX(1);
-    opacity: 0.22;
-  }
-  50% {
-    transform: scaleX(0.76);
-    opacity: 0.12;
-  }
-}
-
-.animate-pokeball-float {
-  animation: pokeball-float 4.2s ease-in-out infinite;
+.animate-pokeball-swap {
+  animation: pokeball-swap 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .animate-pokeball-shake {
@@ -202,11 +182,11 @@
 }
 
 .animate-reveal-pop {
-  animation: reveal-pop 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: reveal-pop 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-mascot-soar {
-  animation: mascot-soar 5.2s ease-in-out infinite;
+  animation: mascot-soar 5s ease-in-out infinite;
 }
 
 .animate-mascot-levitate {
@@ -214,7 +194,7 @@
 }
 
 .animate-mascot-hop {
-  animation: mascot-hop 3.4s ease-in-out infinite;
+  animation: mascot-hop 3.6s ease-in-out infinite;
 }
 
 .animate-mascot-glide {
@@ -222,23 +202,15 @@
 }
 
 .animate-mascot-wobble {
-  animation: mascot-wobble 2.8s ease-in-out infinite;
-}
-
-.animate-companion-shadow {
-  animation: companion-shadow 4.4s ease-in-out infinite;
-}
-
-.mascot-blend {
-  mix-blend-mode: multiply;
-}
-
-img.mascot-blend {
-  filter: brightness(1.03) contrast(1.06);
+  animation: mascot-wobble 3s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-pokeball-float,
+  .split-ball-half {
+    transition: none !important;
+  }
+
+  .animate-pokeball-swap,
   .animate-pokeball-shake,
   .animate-pokeball-blink,
   .animate-burst-ring,
@@ -247,8 +219,7 @@ img.mascot-blend {
   .animate-mascot-levitate,
   .animate-mascot-hop,
   .animate-mascot-glide,
-  .animate-mascot-wobble,
-  .animate-companion-shadow {
+  .animate-mascot-wobble {
     animation: none !important;
   }
 }

@@ -6,6 +6,7 @@ import { PokeballGraphic } from './PokeballGraphic';
 
 interface CodeRevealModalProps {
   item: PromoCodeItem | null;
+  ballId?: string;
   isRedeemed: boolean;
   onClose: () => void;
   onRevealed: (id: string) => void;
@@ -44,6 +45,7 @@ async function copyTextSafe(text: string): Promise<boolean> {
 
 export function CodeRevealModal({
   item,
+  ballId = 'poke',
   isRedeemed,
   onClose,
   onRevealed,
@@ -157,58 +159,55 @@ export function CodeRevealModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="reveal-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#102438]/65"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111111]/80"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl border border-[#DCE7F2] p-6 sm:p-8 text-center overflow-hidden">
+      <div className="relative w-full max-w-md bg-white border border-[#111111] p-6 sm:p-8 text-center">
         <button
           ref={closeBtnRef}
           type="button"
           onClick={onClose}
           aria-label="Close code reveal dialog"
-          className="absolute top-4 right-4 z-10 w-10 h-10 flex items-center justify-center rounded-full text-[#4D647A] hover:text-[#102438] hover:bg-[#EEF4FA] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+          className="absolute top-3 right-3 z-10 w-10 h-10 flex items-center justify-center border border-[#111111] bg-white hover:bg-[#F4F4F5] text-[#111111] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
         {phase !== 'revealed' ? (
           <div className="py-8 flex flex-col items-center justify-center" data-testid="pokeball-loader">
-            <div className="relative flex items-center justify-center h-40 w-40 mb-5">
+            <div className="relative flex items-center justify-center h-36 w-36 mb-5">
               {phase === 'burst' && (
-                <>
-                  <div className="absolute inset-4 rounded-full border-4 border-[#0EA5E9] animate-burst-ring" />
-                  <div className="absolute inset-8 rounded-full bg-[#38BDF8]/30 animate-burst-ring" />
-                </>
+                <div className="absolute inset-4 rounded-full border-2 border-[#111111] animate-burst-ring" />
               )}
               <div
                 className={
                   phase === 'loading'
                     ? 'animate-pokeball-shake'
-                    : 'transition-transform duration-300 scale-125 opacity-0'
+                    : 'transition-opacity duration-200 opacity-0'
                 }
               >
-                <PokeballGraphic size={120} isCharging={phase === 'loading'} />
+                <PokeballGraphic size={112} ballId={ballId} isCharging={phase === 'loading'} />
               </div>
             </div>
 
             <h2
               id="reveal-modal-title"
-              className="text-xl font-bold text-[#102438] tracking-tight"
+              className="text-xl font-bold text-[#111111] tracking-tight"
             >
-              {phase === 'burst' ? 'Code caught!' : 'Opening Pokéball...'}
+              {phase === 'burst' ? 'Ready.' : 'Loading code...'}
             </h2>
-            <p className="mt-2 text-sm text-[#4D647A] max-w-xs">
-              Preparing <span className="font-medium text-[#102438]">{item.title}</span> for redemption.
+            <p className="mt-2 text-sm text-[#52525B] max-w-xs">
+              Preparing <span className="font-semibold text-[#111111]">{item.title}</span>.
             </p>
 
             <button
               type="button"
               onClick={revealImmediately}
-              className="mt-6 px-4 py-2 text-xs font-semibold text-[#4D647A] hover:text-[#0284C7] transition-colors cursor-pointer whitespace-nowrap"
+              className="mt-6 px-4 py-2 border border-[#111111]/30 text-xs font-mono uppercase tracking-wide text-[#111111] hover:border-[#111111] cursor-pointer whitespace-nowrap"
             >
               Skip animation
             </button>
@@ -216,50 +215,52 @@ export function CodeRevealModal({
         ) : (
           <div className="animate-reveal-pop pt-2" data-testid="revealed-code-panel">
             <div className="flex justify-center mb-4">
-              <PokeballGraphic size={56} />
+              <PokeballGraphic size={56} ballId={ballId} />
             </div>
 
-            <p className="text-xs font-medium text-[#4D647A]">
-              {item.category} <span aria-hidden="true">·</span> {item.availability}
+            <p className="text-xs font-mono uppercase tracking-wide text-[#52525B]">
+              {item.category} <span aria-hidden="true">/</span> {item.availability}
             </p>
             <h2
               id="reveal-modal-title"
-              className="mt-1.5 text-2xl font-bold text-[#102438] tracking-tight"
+              className="mt-1.5 text-2xl font-bold text-[#111111] tracking-tight"
             >
               {item.title}
             </h2>
-            <p className="mt-2 text-sm text-[#4D647A]">{item.rewardSummary}</p>
+            <p className="mt-2 text-sm text-[#3F3F46]">{item.rewardSummary}</p>
 
-            <div className="mt-6 rounded-2xl bg-[#F4F8FC] border border-[#DCE7F2] px-4 py-5">
-              <span className="block text-xs text-[#5E768E] mb-1.5">Promo Code</span>
+            <div className="mt-6 bg-[#F4F4F5] border border-[#111111] px-4 py-5">
+              <span className="block text-xs font-mono uppercase tracking-wide text-[#52525B] mb-1.5">
+                Promo Code
+              </span>
               <code
                 data-testid="revealed-code-text"
-                className="block font-mono text-xl sm:text-2xl font-bold tracking-wider text-[#102438] select-all break-all"
+                className="block font-mono text-xl sm:text-2xl font-bold tracking-wider text-[#111111] select-all break-all"
               >
                 {item.code}
               </code>
             </div>
 
             {copyFailed && (
-              <p className="mt-2 text-xs text-[#B91C1C]">
-                Could not copy automatically — select the code above to copy manually.
+              <p className="mt-2 text-xs text-[#DC2626]">
+                Automatic copy unavailable. Select the code above to copy manually.
               </p>
             )}
 
-            <div className="mt-5 flex flex-col gap-3">
+            <div className="mt-5 flex flex-col gap-2.5">
               <button
                 type="button"
                 onClick={handleCopyCode}
-                className="w-full min-h-12 px-5 py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                className="w-full min-h-11 px-5 py-2.5 bg-[#111111] hover:bg-[#27272A] text-white border border-[#111111] font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
               >
                 {copiedCode ? (
                   <>
-                    <Check className="w-4 h-4 shrink-0" />
+                    <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
                     Code Copied
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4 shrink-0" />
+                    <Copy className="w-4 h-4 shrink-0" aria-hidden="true" />
                     Copy Code
                   </>
                 )}
@@ -269,25 +270,23 @@ export function CodeRevealModal({
                 href={OFFICIAL_REDEEM_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full min-h-11 px-5 py-2.5 rounded-xl bg-[#102438] hover:bg-[#1B3654] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#102438]"
+                className="w-full min-h-11 px-5 py-2.5 bg-white hover:bg-[#F4F4F5] text-[#111111] border border-[#111111] font-semibold text-sm flex items-center justify-center gap-2 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
               >
-                <ExternalLink className="w-4 h-4 shrink-0" />
-                Redeem on Pokémon GO Web Store
+                <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
+                Redeem on Official Web Store
               </a>
             </div>
 
-            <div className="mt-5 pt-4 border-t border-[#E6EEF6] flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="mt-5 pt-4 border-t border-[#111111]/15 flex flex-wrap items-center justify-between gap-3 text-xs">
               <button
                 type="button"
                 onClick={() => onToggleRedeemed(item.id)}
-                className="inline-flex items-center gap-2 font-medium text-[#354E66] hover:text-[#102438] cursor-pointer min-h-9"
+                className="inline-flex items-center gap-2 font-medium text-[#111111] cursor-pointer min-h-9"
               >
                 <span
                   aria-hidden="true"
-                  className={`w-4 h-4 rounded border flex items-center justify-center transition-colors ${
-                    isRedeemed
-                      ? 'bg-[#059669] border-[#059669] text-white'
-                      : 'border-[#94A8BC] bg-white'
+                  className={`w-4 h-4 border border-[#111111] flex items-center justify-center ${
+                    isRedeemed ? 'bg-[#111111] text-white' : 'bg-white'
                   }`}
                 >
                   {isRedeemed && <Check className="w-3 h-3" />}
@@ -298,15 +297,15 @@ export function CodeRevealModal({
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="inline-flex items-center gap-1.5 font-medium text-[#0284C7] hover:text-[#0369A1] cursor-pointer min-h-9"
+                className="inline-flex items-center gap-1.5 font-medium text-[#111111] underline underline-offset-2 cursor-pointer min-h-9"
               >
-                <Link2 className="w-3.5 h-3.5 shrink-0" />
-                {copiedLink ? 'Share link copied' : 'Copy reveal link'}
+                <Link2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {copiedLink ? 'Link copied' : 'Copy reveal link'}
               </button>
             </div>
 
             {item.notes && (
-              <p className="mt-3 text-xs text-[#5E768E] leading-relaxed">{item.notes}</p>
+              <p className="mt-3 text-xs text-[#52525B] leading-relaxed">{item.notes}</p>
             )}
           </div>
         )}

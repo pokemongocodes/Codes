@@ -15,6 +15,7 @@ import {
 } from './utils/codes';
 import { CodeRevealModal } from './components/CodeRevealModal';
 import { FaqAccordion } from './components/FaqAccordion';
+import { POKEBALLS } from './data/pokeballs';
 import { PokeballGraphic } from './components/PokeballGraphic';
 import { DesktopPokemonCompanions, MobileCompanionStrip } from './components/PokemonCompanions';
 import { PromoCodeCard } from './components/PromoCodeCard';
@@ -42,6 +43,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeRevealItem, setActiveRevealItem] = useState<PromoCodeItem | null>(null);
   const [copiedLinkId, setCopiedLinkId] = useState<string | null>(null);
+  const [ballIndex, setBallIndex] = useState(0);
 
   const [revealedIds, setRevealedIds] = useState<string[]>(() =>
     readStoredIdList(typeof window !== 'undefined' ? window.localStorage : null, STORAGE_KEYS.revealedIds)
@@ -74,6 +76,25 @@ export default function App() {
       setActiveRevealItem(deepLinked);
     }
   }, []);
+
+  // Cycle smoothly through all 28 core-series Poké Balls every 2 seconds
+  useEffect(() => {
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setBallIndex((prev) => (prev + 1) % POKEBALLS.length);
+    }, 2000);
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const activeBall = POKEBALLS[ballIndex];
 
   const featuredCode = useMemo(
     () => PROMO_CODES.find((c) => c.featured) ?? PROMO_CODES[0],
@@ -141,45 +162,61 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen pogo-sky-canvas text-[#102438] relative overflow-x-clip">
-      {/* Animated Pokémon companions beside the page on desktop */}
+    <div className="min-h-screen text-[#111111] relative overflow-x-clip">
+      {/* Flat animated split-color Poké Ball background */}
+      <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none flex flex-col">
+        <div
+          className="flex-1 split-ball-half"
+          style={{ backgroundColor: activeBall.bgTop }}
+        />
+        <div
+          className="h-3 sm:h-4 split-ball-half border-y border-[#111111]"
+          style={{ backgroundColor: activeBall.bgBand }}
+        />
+        <div
+          className="flex-1 split-ball-half"
+          style={{ backgroundColor: activeBall.bgBottom }}
+        />
+      </div>
+
+      {/* Animated Pokémon companions in outer desktop margins */}
       <DesktopPokemonCompanions />
 
-      {/* Sticky Top Bar (compact height well within 15% mobile cap) */}
-      <header className="sticky top-0 z-30 bg-[#F4F8FC]/95 border-b border-[#DCE7F2]/80">
+      {/* Sticky Top Bar */}
+      <header className="sticky top-0 z-30 bg-white border-b border-[#111111]">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
           <a
             href="#top"
-            className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#102438] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] rounded"
+            className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#111111] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
             GoCode Vault
           </a>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#4D647A]"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-[#52525B]"
           >
             <a
               href="#overview"
-              className="hover:text-[#102438] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#111111] whitespace-nowrap shrink-0"
             >
               Overview
             </a>
             <a
               href="#codes"
-              className="hover:text-[#102438] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#111111] whitespace-nowrap shrink-0"
             >
               Promo Codes
             </a>
             <a
               href="#guide"
-              className="hover:text-[#102438] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#111111] whitespace-nowrap shrink-0"
             >
               How to Redeem
             </a>
             <a
               href="#faq"
-              className="hover:text-[#102438] transition-colors whitespace-nowrap shrink-0"
+              className="hover:text-[#111111] whitespace-nowrap shrink-0"
             >
               FAQ
             </a>
@@ -189,7 +226,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveRevealItem(featuredCode)}
-              className="min-h-10 px-4 py-2 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+              className="min-h-10 px-4 py-2 bg-[#111111] hover:bg-[#27272A] text-white border border-[#111111] text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
             >
               Reveal Code
             </button>
@@ -197,67 +234,53 @@ export default function App() {
         </div>
       </header>
 
-      <main id="top" className="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 pb-20">
-        {/* Hero & Full Description of Pokémon GO Promo Codes */}
-        <section id="overview" className="pt-10 sm:pt-16 pb-10">
-          <div className="grid grid-cols-1 lg:grid-cols-[1.28fr_0.72fr] gap-10 lg:gap-12 items-center">
-            <div>
-              <p className="text-sm font-medium text-[#0284C7] mb-3">
-                Pokémon GO Promo Codes <span aria-hidden="true">·</span> Updated Dec 2026
-              </p>
-
-              <h1 className="font-display text-[clamp(2.25rem,4.5vw,3.5rem)] font-bold leading-[1.08] tracking-tight text-[#102438] max-w-xl">
-                Reveal Pokémon GO codes with one tap.
+      <main id="top" className="relative z-20 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+        {/* Centered Editorial Hero */}
+        <section
+          id="overview"
+          className="bg-white border border-[#111111] px-6 py-10 sm:px-12 sm:py-14"
+        >
+          <div className="flex flex-col items-center text-center gap-6">
+            <div className="order-2 flex flex-col items-center max-w-2xl">
+              <h1 className="font-display text-[clamp(2rem,4.5vw,3.25rem)] font-bold leading-[1.08] tracking-tight text-[#111111]">
+                Pokémon GO Promo Codes
               </h1>
 
-              <p className="mt-5 text-base sm:text-[17px] text-[#3B5268] leading-relaxed max-w-2xl">
-                Pokémon GO promo codes are official alphanumeric rewards released during live
-                events, Community Days, global championships, and partner collaborations. Redeeming
-                them unlocks free in-game bundles such as Poké Balls, Incense, Star Pieces,
-                Incubators, Raid Energy, avatar outfits, and exclusive Timed Research tickets.
+              <p className="mt-3 text-sm sm:text-base text-[#3F3F46] leading-relaxed max-w-xl">
+                Verified codes for official Pokémon GO Web Store redemption on Android and iOS.
               </p>
 
-              <p className="mt-3 text-sm sm:text-base text-[#4D647A] leading-relaxed max-w-2xl">
-                Click any code link below to launch a quick Pokéball reveal animation, copy the
-                exact code immediately, and redeem it safely on the official Pokémon GO Web Store
-                from either Android or iOS.
-              </p>
-
-              <div className="mt-7 flex flex-wrap items-center gap-4">
+              <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => setActiveRevealItem(featuredCode)}
-                  className="min-h-12 px-6 py-3 rounded-xl bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm sm:text-base font-semibold transition-colors cursor-pointer whitespace-nowrap shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                  className="min-h-11 px-6 py-2.5 bg-[#111111] hover:bg-[#27272A] text-white border border-[#111111] text-sm font-semibold cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
                 >
                   Reveal Featured Code
                 </button>
                 <a
                   href="#codes"
-                  className="inline-flex items-center gap-1.5 min-h-11 px-2 text-sm font-semibold text-[#102438] hover:text-[#0284C7] transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 min-h-11 px-5 py-2.5 bg-white hover:bg-[#F4F4F5] text-[#111111] border border-[#111111] text-sm font-semibold whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
                 >
-                  Browse all drops
+                  Browse all codes
                   <ArrowDownRight className="w-4 h-4" aria-hidden="true" />
                 </a>
               </div>
             </div>
 
-            {/* Interactive Pokéball Focal Anchor */}
-            <div className="flex flex-col items-center justify-center">
+            {/* Cycling 28-Ball Semantic Emblem */}
+            <div className="order-1 flex flex-col items-center justify-center">
               <button
                 type="button"
                 onClick={() => setActiveRevealItem(featuredCode)}
-                aria-label={`Click Pokéball to reveal featured code ${featuredCode.title}`}
-                className="group relative flex flex-col items-center justify-center w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-white/80 border border-[#DCE7F2] pokestop-grid shadow-[0_14px_40px_rgba(2,132,199,0.12)] hover:border-[#0EA5E9] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0284C7]"
+                aria-label={`Open featured code reveal for ${featuredCode.title}`}
+                className="flex flex-col items-center justify-center p-4 bg-white border border-[#111111] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
               >
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-5 rounded-full border border-dashed border-[#0EA5E9]/35"
-                />
-                <div className="animate-pokeball-float group-hover:scale-105 transition-transform duration-200">
-                  <PokeballGraphic size={140} />
+                <div key={activeBall.id} className="animate-pokeball-swap">
+                  <PokeballGraphic size={108} ballId={activeBall.id} />
                 </div>
-                <span className="mt-2 text-xs font-semibold text-[#3B5268] group-hover:text-[#0284C7] transition-colors">
-                  Tap Pokéball to reveal
+                <span className="mt-2.5 text-xs font-mono uppercase tracking-wider text-[#111111] tabular-nums">
+                  {String(ballIndex + 1).padStart(2, '0')} / {POKEBALLS.length} · {activeBall.name}
                 </span>
               </button>
             </div>
@@ -266,44 +289,47 @@ export default function App() {
           {/* Mobile/tablet companion showcase */}
           <MobileCompanionStrip />
 
-          {/* Clean full-width progress summary strip */}
-          <div className="mt-10 pt-6 border-t border-[#DCE7F2] grid grid-cols-3 gap-4 sm:gap-8">
+          {/* Flat 3-column summary strip */}
+          <div className="mt-10 pt-6 border-t border-[#111111] grid grid-cols-3 gap-4 sm:gap-8 text-center">
             <div>
-              <p className="font-display text-2xl sm:text-3xl font-bold text-[#102438] tabular-nums">
+              <p className="font-display text-2xl sm:text-3xl font-bold text-[#111111] tabular-nums">
                 {stats.total}
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#4D647A]">Available codes</p>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#52525B]">Available</p>
             </div>
-            <div>
+            <div className="border-x border-[#111111]/15 px-2">
               <p
                 data-testid="revealed-count"
-                className="font-display text-2xl sm:text-3xl font-bold text-[#0284C7] tabular-nums"
+                className="font-display text-2xl sm:text-3xl font-bold text-[#111111] tabular-nums"
               >
                 {stats.revealed}
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#4D647A]">Revealed by you</p>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#52525B]">Revealed</p>
             </div>
             <div>
               <p
                 data-testid="redeemed-count"
-                className="font-display text-2xl sm:text-3xl font-bold text-[#047857] tabular-nums"
+                className="font-display text-2xl sm:text-3xl font-bold text-[#111111] tabular-nums"
               >
                 {stats.redeemed}
               </p>
-              <p className="mt-0.5 text-xs sm:text-sm text-[#4D647A]">Marked redeemed</p>
+              <p className="mt-0.5 text-xs sm:text-sm text-[#52525B]">Redeemed</p>
             </div>
           </div>
         </section>
 
         {/* Active Promo Codes List */}
-        <section id="codes" className="pt-10 sm:pt-14 scroll-mt-20">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#DCE7F2]">
+        <section
+          id="codes"
+          className="mt-8 bg-white border border-[#111111] px-6 py-8 sm:px-10 sm:py-10 scroll-mt-20"
+        >
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[#111111]">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#102438]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
                 Active Promo Codes
               </h2>
-              <p className="mt-1.5 text-sm sm:text-base text-[#4D647A]">
-                Select any drop to play the Pokéball reveal animation and unlock its code.
+              <p className="mt-1 text-sm text-[#3F3F46]">
+                Select a record to reveal the redemption code.
               </p>
             </div>
 
@@ -312,7 +338,7 @@ export default function App() {
                 Search promo codes
               </label>
               <Search
-                className="w-4 h-4 text-[#6B8299] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#52525B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -320,17 +346,17 @@ export default function App() {
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search rewards..."
-                className="w-full min-h-11 pl-10 pr-9 py-2 rounded-xl bg-white border border-[#DCE7F2] text-sm text-[#102438] placeholder:text-[#7A91A8] focus:outline-none focus:border-[#0284C7] focus:ring-2 focus:ring-[#0284C7]/15"
+                placeholder="Search codes..."
+                className="w-full min-h-10 pl-9 pr-9 py-2 bg-white border border-[#111111] text-sm text-[#111111] placeholder:text-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#111111]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full text-[#6B8299] hover:text-[#102438] hover:bg-[#EEF4FA] cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-[#111111] hover:bg-[#F4F4F5] cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               )}
             </div>
@@ -351,10 +377,10 @@ export default function App() {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => setSelectedCategory(option)}
-                  className={`min-h-10 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7] ${
+                  className={`min-h-10 px-4 py-2 border text-xs sm:text-sm font-semibold cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111] ${
                     isActive
-                      ? 'bg-[#102438] text-white'
-                      : 'bg-white text-[#4D647A] border border-[#DCE7F2] hover:text-[#102438] hover:border-[#B6CBE0]'
+                      ? 'bg-[#111111] text-white border-[#111111]'
+                      : 'bg-white text-[#111111] border-[#111111]/30 hover:border-[#111111]'
                   }`}
                 >
                   {option}
@@ -379,17 +405,14 @@ export default function App() {
               ))}
             </div>
           ) : (
-            <div className="mt-6 rounded-2xl border border-dashed border-[#C7D8E8] bg-white/70 px-6 py-12 text-center">
-              <p className="text-base font-semibold text-[#102438]">
-                No promo codes match your filter
-              </p>
-              <p className="mt-1.5 text-sm text-[#4D647A]">
-                Try a different reward category or clear your search term.
+            <div className="mt-6 border border-[#111111] bg-[#F4F4F5] px-6 py-12 text-center">
+              <p className="text-base font-semibold text-[#111111]">
+                No records found.
               </p>
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="mt-4 min-h-10 px-5 py-2 rounded-lg bg-[#0284C7] hover:bg-[#0369A1] text-white text-sm font-semibold transition-colors cursor-pointer"
+                className="mt-4 min-h-10 px-5 py-2 bg-[#111111] hover:bg-[#27272A] text-white border border-[#111111] text-sm font-semibold cursor-pointer"
               >
                 Reset filters
               </button>
@@ -398,48 +421,54 @@ export default function App() {
         </section>
 
         {/* How to Redeem Guide */}
-        <section id="guide" className="pt-16 sm:pt-20 scroll-mt-20">
+        <section
+          id="guide"
+          className="mt-8 bg-white border border-[#111111] px-6 py-8 sm:px-10 sm:py-10 scroll-mt-20"
+        >
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#102438]">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
                 How to Redeem
               </h2>
-              <p className="mt-1.5 text-sm sm:text-base text-[#4D647A]">
-                Redemption works the same way on Android and iOS through the web portal.
+              <p className="mt-1 text-sm text-[#3F3F46]">
+                Android and iOS redemption runs through the official Web Store portal.
               </p>
             </div>
             <a
               href={OFFICIAL_REDEEM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0284C7] hover:text-[#0369A1] whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#111111] underline underline-offset-2 whitespace-nowrap shrink-0"
             >
-              Open official redeem page
+              Official redeem page
               <ExternalLink className="w-4 h-4" aria-hidden="true" />
             </a>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 pt-6 border-t border-[#DCE7F2]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8 pt-6 border-t border-[#111111]">
             {HOW_TO_STEPS.map((step) => (
               <div key={step.number}>
-                <h3 className="font-display text-lg font-bold text-[#102438]">
-                  <span className="text-[#0284C7] mr-1.5 tabular-nums">{step.number}</span>{' '}
+                <h3 className="font-display text-lg font-bold text-[#111111]">
+                  <span className="font-mono mr-1.5 tabular-nums">{step.number}</span>{' '}
                   {step.title}
                 </h3>
-                <p className="mt-2 text-sm text-[#4D647A] leading-relaxed">{step.body}</p>
+                <p className="mt-2 text-sm text-[#3F3F46] leading-relaxed">{step.body}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* FAQ Section at the Bottom */}
-        <section id="faq" className="pt-16 sm:pt-20 scroll-mt-20">
+        <section
+          id="faq"
+          className="mt-8 bg-white border border-[#111111] px-6 py-8 sm:px-10 sm:py-10 scroll-mt-20"
+        >
           <div className="mb-8 max-w-2xl">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#102438]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#111111]">
               Frequently Asked Questions
             </h2>
-            <p className="mt-1.5 text-sm sm:text-base text-[#4D647A]">
-              Everything you need to know about revealing, copying, and redeeming Pokémon GO codes.
+            <p className="mt-1 text-sm text-[#3F3F46]">
+              Redemption instructions and account verification notes.
             </p>
           </div>
 
@@ -448,30 +477,30 @@ export default function App() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="relative z-20 border-t border-[#DCE7F2] bg-white/70">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs sm:text-sm text-[#5E768E]">
+      <footer className="relative z-20 border-t border-[#111111] bg-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs sm:text-sm text-[#52525B]">
           <div>
-            <p className="font-display font-bold text-[#102438] text-sm">GoCode Vault</p>
+            <p className="font-display font-bold text-[#111111] text-sm">GoCode Vault</p>
             <p className="mt-1 max-w-md leading-relaxed">
               Independent fan-built code reveal page. Pokémon GO and character names are trademarks
               of Nintendo, Niantic, and The Pokémon Company.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-5 shrink-0">
-            <a href="#overview" className="hover:text-[#102438] transition-colors">
+          <div className="flex flex-wrap items-center gap-5 shrink-0 text-[#111111]">
+            <a href="#overview" className="hover:underline underline-offset-2">
               Overview
             </a>
-            <a href="#codes" className="hover:text-[#102438] transition-colors">
+            <a href="#codes" className="hover:underline underline-offset-2">
               Promo Codes
             </a>
-            <a href="#faq" className="hover:text-[#102438] transition-colors">
+            <a href="#faq" className="hover:underline underline-offset-2">
               FAQ
             </a>
             <a
               href={OFFICIAL_REDEEM_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-[#0284C7] transition-colors"
+              className="hover:underline underline-offset-2"
             >
               Web Store
             </a>
@@ -482,6 +511,7 @@ export default function App() {
       {/* Pokéball Loading & Code Reveal Modal */}
       <CodeRevealModal
         item={activeRevealItem}
+        ballId={activeBall.id}
         isRedeemed={activeRevealItem ? redeemedIds.includes(activeRevealItem.id) : false}
         onClose={handleCloseModal}
         onRevealed={handleMarkRevealed}
