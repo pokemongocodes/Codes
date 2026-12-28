@@ -64,7 +64,7 @@ async function fetchWithTimeout(url) {
     const res = await fetch(url, {
       signal: controller.signal,
       headers: {
-        'User-Agent': 'Gocodes-Updater/1.0 (+https://pokemongocodes.github.io/Codes/)',
+        'User-Agent': 'Gocodes-Updater/1.0 (+https://pokemongocodes.github.io/Gocodes/)',
         Accept: 'application/json,text/html;q=0.9,*/*;q=0.8',
       },
     });

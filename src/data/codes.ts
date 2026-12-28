@@ -44,7 +44,7 @@ export const CONTENT_LOCKER_URL = 'https://apptrck.org/cl/i/344ln6'
 /** Change this key anytime to rotate your private owner preview bridge URL */
 export const OWNER_PREVIEW_KEY = 'gocodes-owner-2026';
 
-export const SITE_BASE_URL = 'https://pokemongocodes.github.io/Codes/';
+export const SITE_BASE_URL = 'https://pokemongocodes.github.io/Gocodes/';
 
 /** Paste this URL into OGAds as your post-completion redirect URL */
 export const UNLOCK_REDIRECT_URL = `${SITE_BASE_URL}?unlocked=1`;
