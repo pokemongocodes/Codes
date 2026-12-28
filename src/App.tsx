@@ -163,20 +163,46 @@ export default function App() {
 
   return (
     <div className="min-h-screen text-[#111111] relative overflow-x-clip">
-      {/* Flat animated split-color Poké Ball background */}
-      <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none flex flex-col">
+      {/* Synchronized flat animated split-color Poké Ball background */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 pointer-events-none flex flex-col transform-gpu overflow-hidden"
+      >
         <div
           className="flex-1 split-ball-half"
           style={{ backgroundColor: activeBall.bgTop }}
         />
         <div
-          className="h-3 sm:h-4 split-ball-half border-y border-[#111111]"
+          className="relative h-4 sm:h-5 split-ball-half border-y-2 border-[#111111]"
           style={{ backgroundColor: activeBall.bgBand }}
-        />
+        >
+          <div
+            key={`wipe-${activeBall.id}`}
+            className="absolute inset-0 animate-split-seam-wipe"
+            style={{ backgroundColor: activeBall.accentColor }}
+          />
+        </div>
         <div
           className="flex-1 split-ball-half"
           style={{ backgroundColor: activeBall.bgBottom }}
         />
+
+        {/* Flat geometric Poké Ball center ring synchronized to the 2s switch */}
+        <div className="fixed inset-0 flex items-center justify-center pointer-events-none">
+          <div
+            key={`ring-${activeBall.id}`}
+            className="w-[min(82vw,760px)] h-[min(82vw,760px)] rounded-full border-[18px] sm:border-[24px] flex items-center justify-center animate-bg-ring-pulse"
+            style={{ borderColor: activeBall.bgBand }}
+          >
+            <div
+              className="w-[28%] h-[28%] rounded-full border-[10px] sm:border-[14px]"
+              style={{
+                borderColor: activeBall.bgBand,
+                backgroundColor: activeBall.accentColor,
+              }}
+            />
+          </div>
+        </div>
       </div>
 
       {/* Animated Pokémon companions in outer desktop margins */}
@@ -189,7 +215,7 @@ export default function App() {
             href="#top"
             className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#111111] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111111]"
           >
-            GoCode Vault
+            Gocodes
           </a>
 
           <nav
@@ -480,7 +506,7 @@ export default function App() {
       <footer className="relative z-20 border-t border-[#111111] bg-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs sm:text-sm text-[#52525B]">
           <div>
-            <p className="font-display font-bold text-[#111111] text-sm">GoCode Vault</p>
+            <p className="font-display font-bold text-[#111111] text-sm">Gocodes</p>
             <p className="mt-1 max-w-md leading-relaxed">
               Independent fan-built code reveal page. Pokémon GO and character names are trademarks
               of Nintendo, Niantic, and The Pokémon Company.

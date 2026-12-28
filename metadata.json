@@ -1,5 +1,5 @@
 {
-  "name": "GoCode Vault",
+  "name": "Gocodes",
   "description": "Fast, mobile-friendly Pokémon GO promo code hub featuring a Pokéball loading reveal animation, active reward codes, redemption guide, and FAQ.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
