@@ -39,7 +39,7 @@ export interface CompanionPokemon {
 }
 
 /** Paste your OGAds content locker link here */
-export const CONTENT_LOCKER_URL = 'https://apptrck.org/cl/i/344ln6'
+export const CONTENT_LOCKER_URL = 'https://apptrck.org/cl/i/344ln6';
 
 /** Change this key anytime to rotate your private owner preview bridge URL */
 export const OWNER_PREVIEW_KEY = 'gocodes-owner-2026';

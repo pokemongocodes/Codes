@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback, useRef, type CSSProperties } from 'react';
-import { Check, Copy, ExternalLink, Link2, X } from 'lucide-react';
+import { useEffect, useState, useCallback, useRef, type CSSProperties, type MouseEvent } from 'react';
+import { Check, Copy, ExternalLink, Link2, Lock, X } from 'lucide-react';
 import {
   CLAIM_STORAGE_KEYS,
   CONTENT_LOCKER_URL,
@@ -19,7 +19,9 @@ interface CodeRevealModalProps {
   onToggleRedeemed: (id: string) => void;
 }
 
-type RevealPhase = 'zooming' | 'explode' | 'redirect' | 'revealed';
+type RevealPhase = 'zooming' | 'explode' | 'redirect' | 'locker' | 'revealed';
+
+const TABLET_OR_DESKTOP_MEDIA = '(min-width: 768px)';
 
 const ZOOM_DURATION_MS = 1580;
 const EXPLODE_DURATION_MS = 560;
@@ -82,6 +84,7 @@ export function CodeRevealModal({
   onToggleRedeemed,
 }: CodeRevealModalProps) {
   const [phase, setPhase] = useState<RevealPhase>('zooming');
+  const [iframeLoaded, setIframeLoaded] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -97,16 +100,36 @@ export function CodeRevealModal({
 
   const finishSequence = useCallback(
     (targetItem: PromoCodeItem) => {
-      onRevealed(targetItem.id);
       if (hasConfiguredLockerUrl()) {
         recordClaimStart();
         setPhase('redirect');
-        window.location.href = CONTENT_LOCKER_URL.trim();
         return;
       }
+      onRevealed(targetItem.id);
       setPhase('revealed');
     },
     [onRevealed]
+  );
+
+  const handleContinueToUnlock = useCallback(
+    (event: MouseEvent<HTMLAnchorElement>) => {
+      if (!hasConfiguredLockerUrl()) {
+        return;
+      }
+      recordClaimStart();
+      const isTabletOrDesktop =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.(TABLET_OR_DESKTOP_MEDIA).matches;
+
+      // PC & tablet (768px+): open the locker in an in-page window.
+      // Mobile (<768px): allow the link to navigate directly for small screens.
+      if (isTabletOrDesktop) {
+        event.preventDefault();
+        setIframeLoaded(false);
+        setPhase('locker');
+      }
+    },
+    []
   );
 
   const skipAnimation = useCallback(() => {
@@ -124,6 +147,7 @@ export function CodeRevealModal({
     }
 
     recordClaimStart();
+    setIframeLoaded(false);
     setCopiedCode(false);
     setCopiedLink(false);
     setCopyFailed(false);
@@ -204,7 +228,7 @@ export function CodeRevealModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="reveal-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111111]/85 overflow-hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[#111111]/85 overflow-hidden"
       onClick={(e) => {
         if (e.target === e.currentTarget && (phase === 'revealed' || phase === 'redirect')) {
           onClose();
@@ -306,7 +330,7 @@ export function CodeRevealModal({
             id="reveal-modal-title"
             className="text-2xl font-bold text-[#111111] tracking-tight"
           >
-            Opening Verification...
+            Complete Verification
           </h2>
           <p className="mt-2 text-sm text-[#3F3F46]">
             Complete the quick step to unlock all active promo codes.
@@ -315,12 +339,78 @@ export function CodeRevealModal({
           {lockerActive && (
             <a
               href={CONTENT_LOCKER_URL.trim()}
-              className="mt-6 w-full min-h-12 px-6 py-3 rounded-full bg-[#111111] hover:bg-[#27272A] text-white border-2 border-[#111111] font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap"
+              onClick={handleContinueToUnlock}
+              className="mt-6 w-full min-h-12 px-6 py-3 rounded-full bg-[#111111] hover:bg-[#27272A] text-white border-2 border-[#111111] font-semibold text-sm inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors"
             >
               <ExternalLink className="w-4 h-4 shrink-0" aria-hidden="true" />
               Continue to Unlock
             </a>
           )}
+        </div>
+      ) : phase === 'locker' ? (
+        <div
+          data-testid="locker-window"
+          className="relative z-50 w-full max-w-4xl h-[min(86vh,780px)] bg-white rounded-3xl border-2 border-[#111111] overflow-hidden flex flex-col animate-reveal-pop"
+        >
+          <div className="h-14 px-4 sm:px-5 border-b-2 border-[#111111] bg-white flex items-center justify-between gap-3 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <PokeballGraphic size={28} ballId={ballId} />
+              <h2
+                id="reveal-modal-title"
+                className="font-display text-sm sm:text-base font-bold text-[#111111] truncate"
+              >
+                Unlock Promo Codes
+              </h2>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[#111111] bg-[#F4F4F5] text-[10px] font-mono uppercase tracking-wider text-[#111111] shrink-0">
+                <Lock className="w-2.5 h-2.5" aria-hidden="true" />
+                Verification
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <a
+                href={CONTENT_LOCKER_URL.trim()}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border-2 border-[#111111] bg-white hover:bg-[#F4F4F5] text-xs font-semibold text-[#111111] whitespace-nowrap transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                Open in new tab
+              </a>
+              <button
+                ref={closeBtnRef}
+                type="button"
+                onClick={onClose}
+                aria-label="Close verification window"
+                className="w-9 h-9 rounded-full flex items-center justify-center border-2 border-[#111111] bg-white hover:bg-[#F4F4F5] text-[#111111] cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <div className="relative flex-1 min-h-0 bg-[#F4F4F5]">
+            {!iframeLoaded && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#F4F4F5] z-0 px-6 text-center">
+                <div className="animate-bounce">
+                  <PokeballGraphic size={48} ballId={ballId} />
+                </div>
+                <p className="text-sm font-semibold text-[#111111]">
+                  Loading verification window...
+                </p>
+                <p className="text-xs text-[#52525B] max-w-sm">
+                  If it does not appear inside this frame, use &ldquo;Open in new tab&rdquo; above.
+                </p>
+              </div>
+            )}
+            <iframe
+              src={CONTENT_LOCKER_URL.trim()}
+              title="Content locker verification"
+              onLoad={() => setIframeLoaded(true)}
+              className="relative z-10 w-full h-full border-0 bg-white"
+              allow="clipboard-write; fullscreen"
+            />
+          </div>
         </div>
       ) : (
         <div
