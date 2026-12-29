@@ -1,61 +1,43 @@
 [
   {
-    "id": "featured-bundle",
-    "code": "POKEGOWEB2026",
-    "title": "Trainer Welcome Bundle",
-    "rewardSummary": "10× Poké Balls · 2× Incense · 1× Star Piece",
+    "id": "auto-adidasxpokemon",
+    "code": "ADIDASXPOKEMON",
+    "title": "Promo Drop · ADIDASXPOKEMON",
+    "rewardSummary": "Redeem",
     "category": "Items",
     "availability": "Active now",
     "addedDate": "Dec 2026",
-    "featured": true,
-    "notes": "Single redemption per Trainer account. Check your Item Bag after redeeming."
+    "source": "auto",
+    "featured": true
   },
   {
-    "id": "timed-research-01",
-    "code": "GOCATCHQUEST26",
-    "title": "Weekend Field Timed Research",
-    "rewardSummary": "Timed Research ticket · 1× Rare Candy · 3,000 Stardust",
-    "category": "Research",
-    "availability": "Limited window",
-    "addedDate": "Dec 2026",
-    "notes": "Unlocks under the Events tab immediately after redemption."
-  },
-  {
-    "id": "raid-supply-01",
-    "code": "HYPERPOTION77",
-    "title": "Gym & Raid Recovery Pack",
-    "rewardSummary": "5× Hyper Potions · 5× Revives · 10× Razz Berries",
+    "id": "auto-pokemongoxcrocsxelectrifying",
+    "code": "POKEMONGOXCROCSXELECTRIFYING",
+    "title": "Promo Drop · POKEMONGOXCROCSXELECTRIFYING",
+    "rewardSummary": "Redeem",
     "category": "Items",
     "availability": "Active now",
-    "addedDate": "Dec 2026"
+    "addedDate": "Dec 2026",
+    "source": "auto"
   },
   {
-    "id": "avatar-gear-01",
-    "code": "TRAINERSTYLEGO",
-    "title": "Championship Event Jacket",
-    "rewardSummary": "Exclusive avatar top · Commemorative pose",
-    "category": "Avatar",
+    "id": "auto-pokemongoxcrocsxenchanting",
+    "code": "POKEMONGOXCROCSXENCHANTING",
+    "title": "Promo Drop · POKEMONGOXCROCSXENCHANTING",
+    "rewardSummary": "Redeem",
+    "category": "Items",
     "availability": "Active now",
     "addedDate": "Dec 2026",
-    "notes": "Check the Style shop inside your Trainer profile after redeeming."
+    "source": "auto"
   },
   {
-    "id": "fusion-energy-01",
-    "code": "SOLARENERGY100",
-    "title": "Legendary Raid Energy Drop",
-    "rewardSummary": "100× Raid Energy · 2× Golden Razz Berries",
-    "category": "Energy",
-    "availability": "Event drop",
-    "addedDate": "Dec 2026",
-    "notes": "Single redemption per Trainer account."
-  },
-  {
-    "id": "egg-incubator-01",
-    "code": "HATCHDAY2026",
-    "title": "Hatch Day Egg Boost",
-    "rewardSummary": "1× Incubator · 15× Great Balls · 1× Lucky Egg",
+    "id": "auto-pokemongoxcrocsxmelody",
+    "code": "POKEMONGOXCROCSXMELODY",
+    "title": "Promo Drop · POKEMONGOXCROCSXMELODY",
+    "rewardSummary": "Redeem",
     "category": "Items",
-    "availability": "Limited window",
-    "addedDate": "Dec 2026"
+    "availability": "Active now",
+    "addedDate": "Dec 2026",
+    "source": "auto"
   }
 ]
